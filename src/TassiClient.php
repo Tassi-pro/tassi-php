@@ -19,7 +19,8 @@ use Tassi\Service\WebhookEndpoints;
  */
 final class TassiClient
 {
-    public const VERSION = '0.1.0';
+    // Sent in the User-Agent. Bump it in the release PR, before tagging.
+    public const VERSION = '0.1.2';
     public const SANDBOX_URL = 'https://sandbox-api.tassi.pro';
     public const PRODUCTION_URL = 'https://api.tassi.pro';
 
