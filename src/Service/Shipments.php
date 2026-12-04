@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tassi\Service;
 
+use Tassi\Currency;
 use Tassi\Exception\InvalidParametersException;
 
 /**
@@ -136,7 +137,7 @@ final class Shipments extends AbstractService
             if (!is_numeric($weight) || (float) $weight <= 0) {
                 $problems[] = 'The package weight must be greater than 0 kg.';
             }
-            if (isset($package['currency']) && strtoupper((string) $package['currency']) !== 'EUR') {
+            if (isset($package['currency']) && strtoupper((string) $package['currency']) !== Currency::EUR) {
                 $problems[] = 'Only the euro (EUR) is accepted.';
             }
 

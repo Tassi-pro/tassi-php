@@ -20,25 +20,35 @@ use Tassi\Service\WebhookEndpoints;
 final class TassiClient
 {
     // Sent in the User-Agent. Bump it in the release PR, before tagging.
-    public const VERSION = '0.1.2';
+    public const VERSION = '0.1.3';
+
+    /** Only secret keys can call the API. */
+    public const SECRET_KEY_PREFIX = 'tassi_sec_';
+
+    public const DEFAULT_TIMEOUT = 10.0;
+    public const DEFAULT_MAX_RETRIES = 2;
+
     public const SANDBOX_URL = 'https://sandbox-api.tassi.pro';
     public const PRODUCTION_URL = 'https://api.tassi.pro';
 
+    public const ENV_SANDBOX = 'sandbox';
+    public const ENV_PRODUCTION = 'production';
+
     public const ENVIRONMENTS = [
-        'sandbox' => self::SANDBOX_URL,
-        'production' => self::PRODUCTION_URL,
+        self::ENV_SANDBOX => self::SANDBOX_URL,
+        self::ENV_PRODUCTION => self::PRODUCTION_URL,
     ];
 
     private const DEFAULT_OPTIONS = [
-        'environment' => 'sandbox',
+        'environment' => self::ENV_SANDBOX,
         // Internal override (Tassi staging, tests). Integrators pick `environment` instead.
         'base_url' => null,
-        'timeout' => 10.0,
+        'timeout' => self::DEFAULT_TIMEOUT,
         'http_client' => null,
         'request_factory' => null,
         'stream_factory' => null,
         'user_agent_suffix' => null,
-        'max_retries' => 2,
+        'max_retries' => self::DEFAULT_MAX_RETRIES,
         'sleeper' => null,
     ];
 
@@ -66,7 +76,7 @@ final class TassiClient
         $options += self::DEFAULT_OPTIONS;
 
         $apiKey = trim($apiKey);
-        if (!str_starts_with($apiKey, 'tassi_sec_')) {
+        if (!str_starts_with($apiKey, self::SECRET_KEY_PREFIX)) {
             throw new \InvalidArgumentException(
                 'Invalid API key: only a "tassi_sec_…" secret key is accepted.'
             );

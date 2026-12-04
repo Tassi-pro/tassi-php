@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tassi\Service;
 
 use Tassi\Amount;
+use Tassi\WalletMovementType;
 
 final class Wallet extends AbstractService
 {
@@ -37,7 +38,7 @@ final class Wallet extends AbstractService
      */
     public function history(?string $type = null, ?int $page = null, ?int $perPage = null): array
     {
-        if ($type !== null && !in_array($type, ['credit', 'debit'], true)) {
+        if ($type !== null && !in_array($type, WalletMovementType::ALL, true)) {
             throw new \InvalidArgumentException('type must be "credit" or "debit".');
         }
 
