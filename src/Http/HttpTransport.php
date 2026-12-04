@@ -6,6 +6,7 @@ namespace Tassi\Http;
 
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
+use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -15,13 +16,13 @@ use Tassi\Exception\NetworkException;
 use Tassi\Exception\TassiException;
 
 /**
- * Envoie les requêtes à l'API Tassi 
+ * Envoie les requêtes à l'API Tassi.
  *
  * @internal
  */
 final class HttpTransport
 {
-    private const RETRYABLE_STATUSES = [409, 429, 500, 502, 503, 504];
+    private const RETRYABLE_STATUSES = [429, 500, 502, 503, 504];
 
     /** @var callable(float): void */
     private $sleeper;
@@ -56,12 +57,11 @@ final class HttpTransport
         ?array $body = null,
         ?string $idempotencyKey = null,
         bool $authenticated = true,
-        ?bool $retryable = null,                 // NOUVEAU
+        ?bool $retryable = null,
     ): array {
         $retryable ??= $method === 'GET' || $idempotencyKey !== null;
         $request = $this->buildRequest($method, $path, $query, $body, $idempotencyKey, $authenticated);
 
-        // NOUVEAU : la boucle des essais.
         $attempt = 0;
         while (true) {
             $attempt++;
@@ -69,12 +69,16 @@ final class HttpTransport
 
             try {
                 $response = $this->httpClient->sendRequest($request);
-            } catch (ClientExceptionInterface $e) {
+            } catch (NetworkExceptionInterface $e) {
+                // Only transport failures (timeout, DNS, connection reset) are worth retrying.
                 if ($canRetry) {
                     $this->wait($attempt, null);
                     continue;
                 }
                 throw new NetworkException('Impossible de joindre l\'API Tassi : ' . $e->getMessage(), 0, $e);
+            } catch (ClientExceptionInterface $e) {
+                // Malformed request, too many redirects…: sending it again would fail the same way.
+                throw new TassiException('Requête refusée par le client HTTP : ' . $e->getMessage(), 0, $e);
             }
 
             $status = $response->getStatusCode();
@@ -82,12 +86,21 @@ final class HttpTransport
                 return $this->decode($response);
             }
 
-            if ($canRetry && in_array($status, self::RETRYABLE_STATUSES, true)) {
+            // A retried DELETE that answers 404 means an earlier attempt already deleted the
+            // resource and only its response was lost.
+            if ($status === 404 && $method === 'DELETE' && $attempt > 1) {
+                return [];
+            }
+
+            // 409 = same Idempotency-Key still in progress: worth waiting for, but only then.
+            $retryableStatus = in_array($status, self::RETRYABLE_STATUSES, true)
+                || ($status === 409 && $idempotencyKey !== null);
+            if ($canRetry && $retryableStatus) {
                 $this->wait($attempt, $response);
                 continue;
             }
 
-            throw ApiException::fromResponse($status, (string) $response->getBody());
+            throw ApiException::fromResponse($status, (string) $response->getBody(), $idempotencyKey !== null);
         }
     }
 

@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Tassi\Tests\Unit;
 
+use Tassi\Exception\ConflictException;
+use Tassi\Exception\IdempotencyException;
 use Tassi\Exception\NetworkException;
+use Tassi\Exception\TassiException;
 use Tassi\Exception\ServerException;
 use Tassi\Exception\UnprocessableEntityException;
 use Tassi\IdempotencyKey;
@@ -100,5 +103,75 @@ final class RetryTest extends TestCase
         self::assertSame('order-CMD-1042-create-2', IdempotencyKey::forOrder('CMD #1042', 'create', 2));
         self::assertSame(32, strlen(IdempotencyKey::random()));
         self::assertNotSame(IdempotencyKey::random(), IdempotencyKey::random());
+    }
+
+    public function testConflictWithIdempotencyKeyIsRetried(): void
+    {
+        $this->http->respond(409, ['message' => 'Request in progress'])->respond(200, ['package' => []]);
+
+        $this->client()->shipments->confirm(12);
+
+        self::assertCount(2, $this->http->requests);
+    }
+
+    public function testConflictWithIdempotencyKeyGivesUp(): void
+    {
+        $this->http->respond(409)->respond(409)->respond(409);
+
+        $this->expectException(IdempotencyException::class);
+        $this->client()->shipments->confirm(12);
+    }
+
+    public function testConflictWithoutKeyIsAPlainConflict(): void
+    {
+        $this->http->respond(409, ['message' => 'Endpoint disabled', 'errors' => []]);
+
+        try {
+            $this->client()->webhookEndpoints->test(3);
+            self::fail('ConflictException attendue');
+        } catch (ConflictException $e) {
+            self::assertNotInstanceOf(IdempotencyException::class, $e);
+            self::assertSame('Endpoint disabled', $e->getMessage());
+            self::assertCount(1, $this->http->requests);
+        }
+    }
+
+    public function testConflictOnRetryableGetIsNotRetried(): void
+    {
+        $this->http->respond(409);
+
+        $this->expectException(ConflictException::class);
+        $this->client()->wallet->get();
+    }
+
+    public function testReplayedDeleteAnswering404IsASuccess(): void
+    {
+        $this->http->failNetwork()->respond(404, ['message' => 'Not found']);
+
+        $this->client()->webhookEndpoints->delete(3);
+
+        self::assertCount(2, $this->http->requests);
+    }
+
+    public function testFirstDeleteAnswering404StillThrows(): void
+    {
+        $this->http->respond(404, ['message' => 'Not found']);
+
+        $this->expectException(\Tassi\Exception\NotFoundException::class);
+        $this->client()->webhookEndpoints->delete(3);
+    }
+
+    public function testNonNetworkClientErrorIsNotRetried(): void
+    {
+        $this->http->failClient();
+
+        try {
+            $this->client()->wallet->get();
+            self::fail('TassiException attendue');
+        } catch (NetworkException) {
+            self::fail('Pas une erreur réseau');
+        } catch (TassiException) {
+            self::assertCount(1, $this->http->requests);
+        }
     }
 }

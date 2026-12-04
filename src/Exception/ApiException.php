@@ -19,7 +19,11 @@ class ApiException extends TassiException
         parent::__construct($message, $statusCode);
     }
 
-    static public function fromResponse(int $statusCode, string $body): self
+    /**
+     * @param bool $withIdempotencyKey True when the request carried an Idempotency-Key:
+     *                                 a 409 then means "same key still in progress".
+     */
+    public static function fromResponse(int $statusCode, string $body, bool $withIdempotencyKey = false): self
     {
         $messages = [];
         $errors = [];
@@ -51,7 +55,7 @@ class ApiException extends TassiException
             $statusCode === 401 => AuthenticationException::class,
             $statusCode === 403 => PermissionException::class,
             $statusCode === 404 => NotFoundException::class,
-            $statusCode === 409 => IdempotencyException::class,
+            $statusCode === 409 => $withIdempotencyKey ? IdempotencyException::class : ConflictException::class,
             $statusCode === 422 => UnprocessableEntityException::class,
             $statusCode === 429 => RateLimitException::class,
             $statusCode >= 500 => ServerException::class,

@@ -21,9 +21,17 @@ final class TassiClient
 {
     public const VERSION = '0.1.0';
     public const SANDBOX_URL = 'https://sandbox-api.tassi.pro';
+    public const PRODUCTION_URL = 'https://api.tassi.pro';
+
+    public const ENVIRONMENTS = [
+        'sandbox' => self::SANDBOX_URL,
+        'production' => self::PRODUCTION_URL,
+    ];
 
     private const DEFAULT_OPTIONS = [
-        'base_url' => self::SANDBOX_URL,
+        'environment' => 'sandbox',
+        // Internal override (Tassi staging, tests). Integrators pick `environment` instead.
+        'base_url' => null,
         'timeout' => 10.0,
         'http_client' => null,
         'request_factory' => null,
@@ -63,7 +71,12 @@ final class TassiClient
             );
         }
 
-        $baseUrl = rtrim((string) $options['base_url'], '/');
+        $environment = $options['environment'];
+        if (!is_string($environment) || !isset(self::ENVIRONMENTS[$environment])) {
+            throw new \InvalidArgumentException('environment doit valoir "sandbox" ou "production".');
+        }
+
+        $baseUrl = rtrim((string) ($options['base_url'] ?? self::ENVIRONMENTS[$environment]), '/');
         if (parse_url($baseUrl, PHP_URL_SCHEME) !== 'https' || !is_string(parse_url($baseUrl, PHP_URL_HOST))) {
             throw new \InvalidArgumentException('base_url doit être une URL https.');
         }

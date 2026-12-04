@@ -31,9 +31,9 @@ La clé secrète `tassi_sec_…` ne doit jamais apparaître dans le code, un dé
 
 | Option | Défaut | Rôle |
 |---|---|---|
-| `base_url` | `https://sandbox-api.tassi.pro` | Sandbox par défaut. La production s'active en passant son URL. |
+| `environment` | `sandbox` | `sandbox` ou `production`. Les adresses de l'API sont gérées par la bibliothèque. |
 | `timeout` | `10` | Délai d'attente en secondes, appliqué automatiquement avec Symfony HttpClient ou Guzzle. |
-| `max_retries` | `2` | Nouveaux essais sur erreur réseau, `409`, `429` et `5xx`. |
+| `max_retries` | `2` | Nouveaux essais sur erreur réseau, `429` et `5xx`, plus `409` pour une écriture avec `Idempotency-Key`. Une écriture sans clé n'est jamais rejouée. |
 | `http_client` | détecté | Votre client PSR-18. Son délai d'attente est alors à régler de votre côté. |
 | `request_factory`, `stream_factory` | détectés | Fabriques PSR-17. |
 | `user_agent_suffix` | aucun | Ajouté au User-Agent, par exemple `tassi-woocommerce/1.0.0`. |
@@ -117,7 +117,7 @@ Gardez le résultat quelques minutes, et prévoyez des frais fixes de secours si
 Chaque création, confirmation et annulation envoie un en-tête `Idempotency-Key`. Avec la même clé et les mêmes paramètres, Tassi renvoie la première réponse pendant 24 h au lieu de recommencer.
 
 - **Dérivez la clé de la commande** avec `IdempotencyKey::forOrder($order, 'create')`. Même après un plantage du serveur, un nouvel essai ne crée pas de doublon. Sans clé fournie, la bibliothèque en tire une au hasard, qui ne protège que les essais d'un même appel.
-- **Nouveaux essais automatiques** : sur erreur réseau, `409`, `429` ou `5xx`, avec la même clé.
+- **Nouveaux essais automatiques** : sur erreur réseau, `409` (même clé encore en cours), `429` ou `5xx`, avec la même clé.
 - **Après une erreur `4xx` corrigée**, changez de clé, sinon l'ancienne rejoue l'erreur : `IdempotencyKey::forOrder($order, 'create', attempt: 2)`.
 
 ## Erreurs
@@ -131,7 +131,8 @@ Toutes les exceptions héritent de `Tassi\Exception\TassiException`.
 | `AuthenticationException` | 401 : clé absente ou invalide. |
 | `PermissionException` | 403 : action interdite. |
 | `NotFoundException` | 404 : introuvable. |
-| `IdempotencyException` | 409 : même clé encore en cours. |
+| `ConflictException` | 409 : état incompatible avec l'opération, par exemple un endpoint de webhook désactivé. |
+| `IdempotencyException` | 409 sur une écriture avec clé : même clé encore en cours. Hérite de `ConflictException`. |
 | `UnprocessableEntityException` | 422 : règle métier (aucune route, fonds insuffisants…) ou validation. |
 | `RateLimitException` | 429 : trop de requêtes. |
 | `ServerException` | 5xx, après les nouveaux essais. |

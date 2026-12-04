@@ -49,4 +49,28 @@ final class ClientTest extends TestCase
         self::assertCount(1, $this->http->requests);
         self::assertCount(1, $other->requests);
     }
+
+    public function testSandboxIsTheDefault(): void
+    {
+        $this->http->respond(200, ['wallet' => []]);
+
+        $this->client()->wallet->get();
+
+        self::assertSame('sandbox-api.tassi.pro', $this->http->last()->getUri()->getHost());
+    }
+
+    public function testProductionEnvironment(): void
+    {
+        $this->http->respond(200, ['wallet' => []]);
+
+        $this->client(['environment' => 'production'])->wallet->get();
+
+        self::assertSame('https://api.tassi.pro/marketplace_module/wallet', (string) $this->http->last()->getUri());
+    }
+
+    public function testRejectsUnknownEnvironment(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->client(['environment' => 'live']);
+    }
 }

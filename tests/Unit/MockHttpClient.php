@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tassi\Tests\Unit;
 
 use Nyholm\Psr7\Response;
+use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Client\NetworkExceptionInterface;
 use Psr\Http\Message\RequestInterface;
@@ -35,6 +36,15 @@ final class MockHttpClient implements ClientInterface
             {
                 throw new \LogicException('non utilisé');
             }
+        };
+
+        return $this;
+    }
+
+    /** Queues a client-side failure that is not a network error (e.g. too many redirects). */
+    public function failClient(string $message = 'Too many redirects'): self
+    {
+        $this->queue[] = new class ($message) extends \RuntimeException implements ClientExceptionInterface {
         };
 
         return $this;

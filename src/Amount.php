@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tassi;
 
 /**
- * Montants : toujours exposés en chaînes décimales ("11.35"), jamais en float.
+ * Montants en chaînes décimales ("11.35"), jamais en float.
+ *
+ * L'API renvoie la plupart des montants en chaînes. Ceux qu'elle renvoie en nombres
+ * (solde du portefeuille) sont convertis par la bibliothèque avec normalize().
  */
 final class Amount
 {
