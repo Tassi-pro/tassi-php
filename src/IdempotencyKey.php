@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tassi;
 
 /**
- * Idempotency-Key pour les requêtes POST, PUT et PATCH.
- * réponse pendant 24 h, y compris une erreur 4xx. Une 5xx n'est pas mémorisée.
+ * Idempotency-Key for POST, PUT and PATCH requests.
+ * The response is stored for 24 h, including a 4xx error. A 5xx is not stored.
  */
 final class IdempotencyKey
 {
@@ -16,8 +16,8 @@ final class IdempotencyKey
     }
 
     /**
-     * Clé stable pour une étape d'une commande
-     * Après une erreur 4xx corrigée, passer $attempt = 2 pour obtenir une nouvelle clé.
+     * Stable key for one step of an order.
+     * After fixing a 4xx error, pass $attempt = 2 to get a new key.
      */
     public static function forOrder(string $orderReference, string $step, int $attempt = 1): string
     {
@@ -30,7 +30,7 @@ final class IdempotencyKey
     public static function check(string $key): string
     {
         if ($key === '' || strlen($key) > 255) {
-            throw new \InvalidArgumentException('Une Idempotency-Key doit faire entre 1 et 255 caractères.');
+            throw new \InvalidArgumentException('An Idempotency-Key must be between 1 and 255 characters long.');
         }
 
         return $key;

@@ -19,7 +19,7 @@ final class MockHttpClient implements ClientInterface
     /** @var list<RequestInterface> */
     public array $requests = [];
 
-    /** Prépare une réponse. Un tableau est encodé en JSON. */
+    /** Queues a response. An array is JSON-encoded. */
     public function respond(int $status, array|string|null $body = null, array $headers = []): self
     {
         $raw = is_array($body) ? json_encode($body, JSON_THROW_ON_ERROR) : (string) $body;
@@ -28,13 +28,13 @@ final class MockHttpClient implements ClientInterface
         return $this;
     }
 
-    /** Prépare une panne réseau. */
+    /** Queues a network failure. */
     public function failNetwork(string $message = 'Connection timed out'): self
     {
         $this->queue[] = new class ($message) extends \RuntimeException implements NetworkExceptionInterface {
             public function getRequest(): RequestInterface
             {
-                throw new \LogicException('non utilisé');
+                throw new \LogicException('not used');
             }
         };
 
@@ -53,7 +53,7 @@ final class MockHttpClient implements ClientInterface
     public function sendRequest(RequestInterface $request): ResponseInterface
     {
         $this->requests[] = $request;
-        $next = array_shift($this->queue) ?? throw new \LogicException('Aucune réponse préparée');
+        $next = array_shift($this->queue) ?? throw new \LogicException('No response queued');
         if ($next instanceof \Throwable) {
             throw $next;
         }
@@ -66,7 +66,7 @@ final class MockHttpClient implements ClientInterface
         return $this->requests[array_key_last($this->requests)];
     }
 
-    /** Corps JSON de la dernière requête, décodé. */
+    /** JSON body of the last request, decoded. */
     public function lastJson(): ?array
     {
         $body = (string) $this->last()->getBody();

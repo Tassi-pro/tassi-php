@@ -7,7 +7,7 @@ namespace Tassi\Service;
 use Tassi\Http\HttpTransport;
 
 /**
- * Les services renvoient le JSON de l'API tel quel, en tableau associatif.
+ * Services return the API JSON as is, as an associative array.
  *
  * @internal
  */
@@ -18,7 +18,7 @@ abstract class AbstractService
     protected static function id(int $id): string
     {
         if ($id <= 0) {
-            throw new \InvalidArgumentException('Un identifiant doit être un entier positif.');
+            throw new \InvalidArgumentException('An id must be a positive integer.');
         }
 
         return (string) $id;

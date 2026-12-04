@@ -61,7 +61,7 @@ final class HttpTransportTest extends TestCase
     public function testPostWithJsonBodyAndIdempotencyKey(): void
     {
         $this->http->respond(201, ['shipment' => ['id' => 328]]);
-        $body = ['pickup_point_id' => 109, 'package' => ['weight' => 1.0, 'description' => 'Pagne tissé']];
+        $body = ['pickup_point_id' => 109, 'package' => ['weight' => 1.0, 'description' => 'Woven cloth']];
 
         $data = $this->transport->request('POST', '/shipments', body: $body, idempotencyKey: 'order-1042-create');
 
@@ -71,7 +71,7 @@ final class HttpTransportTest extends TestCase
         self::assertSame('order-1042-create', $req->getHeaderLine('Idempotency-Key'));
         self::assertSame($body, $this->http->lastJson());
         self::assertStringContainsString('"weight":1.0', (string) $req->getBody());
-        self::assertStringContainsString('Pagne tissé', (string) $req->getBody());
+        self::assertStringContainsString('Woven cloth', (string) $req->getBody());
     }
 
     public function testWithoutAuthentication(): void
@@ -115,10 +115,10 @@ final class HttpTransportTest extends TestCase
 
         try {
             $this->transport->request('GET', '/marketplace_module/wallet');
-            self::fail('NetworkException attendue');
+            self::fail('NetworkException expected');
         } catch (NetworkException $e) {
             self::assertStringContainsString('Connection timed out', $e->getMessage());
-            self::assertNotNull($e->getPrevious(), 'L\'exception d\'origine doit être conservée');
+            self::assertNotNull($e->getPrevious(), 'The original exception must be preserved');
         }
     }
 }

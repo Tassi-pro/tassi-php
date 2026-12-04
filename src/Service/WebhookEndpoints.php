@@ -13,14 +13,14 @@ final class WebhookEndpoints extends AbstractService
     }
 
     /**
-     * @param list<string> $enabledEvents Types d'événements, ou ['*'] pour tous.
+     * @param list<string> $enabledEvents Event types, or ['*'] for all.
      *
      * @return array<mixed> {webhook_endpoint: {..., secret}}
      */
     public function create(string $url, array $enabledEvents = ['*'], ?string $description = null, ?string $idempotencyKey = null): array
     {
         if (!str_starts_with($url, 'https://')) {
-            throw new \InvalidArgumentException('L\'URL d\'un webhook doit commencer par https://');
+            throw new \InvalidArgumentException('A webhook URL must start with https://');
         }
 
         $body = ['url' => $url, 'enabled_events' => array_values($enabledEvents)];
@@ -47,7 +47,7 @@ final class WebhookEndpoints extends AbstractService
         return $this->transport->request('PATCH', '/webhook_endpoints/' . self::id($id), body: $changes, retryable: true);
     }
 
-    /** Réactive un endpoint désactivé après 3 jours d'échecs. */
+    /** Re-enables an endpoint disabled after 3 days of failures. */
     public function enable(int $id): array
     {
         return $this->update($id, ['status' => 'enabled']);
@@ -59,8 +59,8 @@ final class WebhookEndpoints extends AbstractService
     }
 
     /**
-     * Nouveau secret, actif immédiatement : passer l'ancien et le nouveau à
-     * Webhook::constructEvent() pendant la bascule.
+     * New secret, active immediately: pass both the old and the new one to
+     * Webhook::constructEvent() during the switchover.
      *
      * @return array<mixed> {webhook_endpoint: {..., secret}}
      */
@@ -69,7 +69,7 @@ final class WebhookEndpoints extends AbstractService
         return $this->transport->request('POST', '/webhook_endpoints/' . self::id($id) . '/roll_secret', idempotencyKey: $this->key($idempotencyKey));
     }
 
-    /** Envoie un événement `ping` signé, tout de suite, sans nouvel essai. */
+    /** Sends a signed `ping` event right away, without retries. */
     public function test(int $id): array
     {
         return $this->transport->request('POST', '/webhook_endpoints/' . self::id($id) . '/test', retryable: false);

@@ -10,7 +10,7 @@ final class WalletTest extends TestCase
 {
     public function testAmountsBecomeStrings(): void
     {
-        // Corps brut, exactement comme la sandbox l'a renvoyé lors de nos tests.
+        // Raw body, exactly as the sandbox returned it during our tests.
         $this->http->respond(200, '{"wallet":{"balance":1000.0,"held_amount":11.35,"available_balance":988.65,"currency":"EUR"}}');
 
         $wallet = $this->client()->wallet->get()['wallet'];

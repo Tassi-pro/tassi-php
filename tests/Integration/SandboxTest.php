@@ -20,7 +20,7 @@ final class SandboxTest extends TestCase
     {
         $key = getenv('TASSI_API_KEY');
         if (!is_string($key) || $key === '') {
-            self::markTestSkipped('TASSI_API_KEY non définie.');
+            self::markTestSkipped('TASSI_API_KEY is not set.');
         }
         $this->tassi = new TassiClient($key);
     }
@@ -43,21 +43,21 @@ final class SandboxTest extends TestCase
         ]);
     }
 
-    /** Le parcours complet. Bloque environ 11 € fictifs, puis annule. */
+    /** The full flow. Holds about 11 fake EUR, then cancels. */
     public function testFullJourney(): void
     {
         $pickupPointId = $this->pickupPointId();
 
-        // 1. Frais de port
+        // 1. Shipping rates
         $rates = $this->tassi->rates->get([
             'pickup_point_id' => $pickupPointId,
             'destination' => ['latitude' => 9.3514, 'longitude' => 2.6305, 'city' => 'Parakou', 'country_code' => 'BJ'],
             'package' => ['weight' => 1.2, 'dimensions' => '20x15x10'],
         ]);
         $economy = Rates::find($rates, 'economy');
-        self::assertNotNull($economy, 'Pas de tarif economy : vérifier les coordonnées du point de collecte.');
+        self::assertNotNull($economy, 'No economy rate: check the pickup point coordinates.');
 
-        // 2. Création
+        // 2. Creation
         $order = 'it-' . bin2hex(random_bytes(4));
         $created = $this->tassi->shipments->create([
             'pickup_point_id' => $pickupPointId,
@@ -77,7 +77,7 @@ final class SandboxTest extends TestCase
         $shipmentId = $created['shipment']['id'];
         $option = Shipments::findOption($created, 'economy');
 
-        // 3. Confirmation : le montant bloqué doit être le total_price
+        // 3. Confirmation: the held amount must be the total_price
         $before = $this->tassi->wallet->get()['wallet'];
         try {
             $this->tassi->shipments->confirm($option['route']['id'], IdempotencyKey::forOrder($order, 'confirm'));
@@ -86,11 +86,11 @@ final class SandboxTest extends TestCase
             self::assertSame(
                 Amount::toCents($economy['total_price']),
                 Amount::toCents($after['held_amount']) - Amount::toCents($before['held_amount']),
-                'Le montant bloqué doit être le total_price, commission comprise',
+                'The held amount must be the total_price, commission included',
             );
         } finally {
-            // Annulé même si le test échoue : on ne laisse pas d'argent bloqué.
-            $this->tassi->shipments->cancel($shipmentId, 'Test d\'intégration tassi-php');
+            // Cancelled even if the test fails: we never leave money held.
+            $this->tassi->shipments->cancel($shipmentId, 'tassi-php integration test');
         }
 
         self::assertSame('cancelled', $this->tassi->shipments->get($shipmentId)['package']['status']);
@@ -100,7 +100,7 @@ final class SandboxTest extends TestCase
     {
         $id = (int) getenv('TASSI_PICKUP_POINT_ID');
         if ($id <= 0) {
-            self::markTestSkipped('TASSI_PICKUP_POINT_ID non définie.');
+            self::markTestSkipped('TASSI_PICKUP_POINT_ID is not set.');
         }
 
         return $id;

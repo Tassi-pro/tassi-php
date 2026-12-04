@@ -15,7 +15,7 @@ use Tassi\Service\Tracking;
 use Tassi\Service\WebhookEndpoints;
 
 /**
- * Point d'entrée. Un client par compte marchand, sans état global.
+ * Entry point. One client per merchant account, no global state.
  */
 final class TassiClient
 {
@@ -52,43 +52,43 @@ final class TassiClient
     private readonly HttpTransport $transport;
 
     /**
-     * @param string $apiKey Clé secrète tassi_sec_…, à lire depuis l'environnement.
-     * @param array<string, mixed> $options Voir DEFAULT_OPTIONS.
+     * @param string $apiKey Secret key tassi_sec_…, read it from the environment.
+     * @param array<string, mixed> $options See DEFAULT_OPTIONS.
      */
     public function __construct(string $apiKey, array $options = [])
     {
-        // Une faute de frappe dans une option ne doit pas passer inaperçue.
+        // A typo in an option name must not go unnoticed.
         $unknown = array_diff_key($options, self::DEFAULT_OPTIONS);
         if ($unknown !== []) {
-            throw new \InvalidArgumentException('Option(s) inconnue(s) : ' . implode(', ', array_keys($unknown)));
+            throw new \InvalidArgumentException('Unknown option(s): ' . implode(', ', array_keys($unknown)));
         }
         $options += self::DEFAULT_OPTIONS;
 
         $apiKey = trim($apiKey);
         if (!str_starts_with($apiKey, 'tassi_sec_')) {
             throw new \InvalidArgumentException(
-                'Clé API invalide : seule une clé secrète "tassi_sec_…" est acceptée.'
+                'Invalid API key: only a "tassi_sec_…" secret key is accepted.'
             );
         }
 
         $environment = $options['environment'];
         if (!is_string($environment) || !isset(self::ENVIRONMENTS[$environment])) {
-            throw new \InvalidArgumentException('environment doit valoir "sandbox" ou "production".');
+            throw new \InvalidArgumentException('environment must be "sandbox" or "production".');
         }
 
         $baseUrl = rtrim((string) ($options['base_url'] ?? self::ENVIRONMENTS[$environment]), '/');
         if (parse_url($baseUrl, PHP_URL_SCHEME) !== 'https' || !is_string(parse_url($baseUrl, PHP_URL_HOST))) {
-            throw new \InvalidArgumentException('base_url doit être une URL https.');
+            throw new \InvalidArgumentException('base_url must be an https URL.');
         }
 
         $timeout = (float) $options['timeout'];
         if ($timeout <= 0) {
-            throw new \InvalidArgumentException('timeout doit être positif.');
+            throw new \InvalidArgumentException('timeout must be positive.');
         }
 
         $maxRetries = (int) $options['max_retries'];
         if ($maxRetries < 0) {
-            throw new \InvalidArgumentException('max_retries ne peut pas être négatif.');
+            throw new \InvalidArgumentException('max_retries cannot be negative.');
         }
 
         $userAgent = 'tassi-php/' . self::VERSION . ' PHP/' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
@@ -117,7 +117,7 @@ final class TassiClient
     }
 
     /**
-     * Appel direct d'une opération que la bibliothèque n'expose pas encore.
+     * Direct call to an operation the library does not expose yet.
      *
      * @param array<string, scalar|null> $query
      * @param array<mixed>|null          $body

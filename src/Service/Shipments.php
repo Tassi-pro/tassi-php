@@ -7,17 +7,17 @@ namespace Tassi\Service;
 use Tassi\Exception\InvalidParametersException;
 
 /**
- * Expéditions. create() renvoie les options de livraison ; confirm() avec le
- * route.id de l'option choisie bloque les fonds.
+ * Shipments. create() returns the delivery options; confirm() with the
+ * route.id of the chosen option holds the funds.
  *
- * Attention : dans delivery_options, `cost` est le prix SANS la commission.
- * Le montant bloqué est le `total_price` de rates->get() pour la même option.
+ * Warning: in delivery_options, `cost` is the price WITHOUT the commission.
+ * The amount held is the `total_price` from rates->get() for the same option.
  */
 final class Shipments extends AbstractService
 {
     /**
      * @param array<string, mixed> $params
-     * @param bool $international Vrai si destination et collecte sont dans des pays différents.
+     * @param bool $international True if destination and pickup are in different countries.
      *
      * @return array<mixed> {shipment: {...}, delivery_options: [...]}
      */
@@ -34,7 +34,7 @@ final class Shipments extends AbstractService
     }
 
     /**
-     * Choisit une option et bloque les fonds.
+     * Chooses an option and holds the funds.
      *
      * @return array<mixed> {message, data: {package, confirmed_route, transport_requests}}
      */
@@ -49,7 +49,7 @@ final class Shipments extends AbstractService
     }
 
     /**
-     * Annule avant le départ du colis. Les fonds bloqués sont libérés.
+     * Cancels before the package departs. Held funds are released.
      *
      * @return array<mixed>
      */
@@ -80,7 +80,7 @@ final class Shipments extends AbstractService
     }
 
     /**
-     * Retrouve une option de livraison par son type dans la réponse de create().
+     * Finds a delivery option by its type in the create() response.
      *
      * @param array<mixed> $createResponse
      *
@@ -103,26 +103,26 @@ final class Shipments extends AbstractService
         $problems = [];
 
         if (!isset($params['pickup_point_id']) && !isset($params['pickup_point'])) {
-            $problems[] = 'Le point de collecte est obligatoire.';
+            $problems[] = 'The pickup point is required.';
         }
 
-        // Un destinataire existant (customer_id) ou un nouveau (customer).
+        // An existing customer (customer_id) or a new one (customer).
         if (!isset($params['customer_id'])) {
             $customer = $params['customer'] ?? null;
             if (!is_array($customer)) {
-                $problems[] = 'Le destinataire est obligatoire.';
+                $problems[] = 'The customer is required.';
             } else {
                 $required = [
-                    'firstname' => 'le prénom',
-                    'lastname' => 'le nom',
-                    'email' => 'l\'e-mail',
-                    'phone_number' => 'le téléphone',
-                    'address' => 'l\'adresse',
+                    'firstname' => 'first name',
+                    'lastname' => 'last name',
+                    'email' => 'email',
+                    'phone_number' => 'phone number',
+                    'address' => 'address',
                 ];
                 foreach ($required as $field => $label) {
                     if (trim((string) ($customer[$field] ?? '')) === '') {
-                        $suffix = $field === 'address' ? ', même avec des coordonnées GPS' : '';
-                        $problems[] = sprintf('Destinataire : %s est obligatoire%s.', $label, $suffix);
+                        $suffix = $field === 'address' ? ', even with GPS coordinates' : '';
+                        $problems[] = sprintf('Customer: %s is required%s.', $label, $suffix);
                     }
                 }
             }
@@ -130,37 +130,37 @@ final class Shipments extends AbstractService
 
         $package = $params['package'] ?? null;
         if (!is_array($package)) {
-            $problems[] = 'Le colis est obligatoire.';
+            $problems[] = 'The package is required.';
         } else {
             $weight = $package['weight'] ?? null;
             if (!is_numeric($weight) || (float) $weight <= 0) {
-                $problems[] = 'Le poids du colis doit être supérieur à 0 kg.';
+                $problems[] = 'The package weight must be greater than 0 kg.';
             }
             if (isset($package['currency']) && strtoupper((string) $package['currency']) !== 'EUR') {
-                $problems[] = 'Seul l\'euro (EUR) est accepté.';
+                $problems[] = 'Only the euro (EUR) is accepted.';
             }
 
             $items = $package['items'] ?? [];
             if (!is_array($items) || $items === []) {
-                $problems[] = 'Le colis doit contenir au moins un article.';
+                $problems[] = 'The package must contain at least one item.';
             } else {
                 foreach (array_values($items) as $i => $item) {
-                    $n = $i + 1; // "Article 1", plus naturel que "Article 0"
+                    $n = $i + 1; // "Item 1", more natural than "Item 0"
                     if (!is_array($item)) {
-                        $problems[] = sprintf('Article %d : format invalide.', $n);
+                        $problems[] = sprintf('Item %d: invalid format.', $n);
                         continue;
                     }
                     if (trim((string) ($item['description'] ?? '')) === '') {
-                        $problems[] = sprintf('Article %d : la description est obligatoire.', $n);
+                        $problems[] = sprintf('Item %d: description is required.', $n);
                     }
                     if (!is_int($item['quantity'] ?? null) || $item['quantity'] < 1) {
-                        $problems[] = sprintf('Article %d : la quantité doit être un entier d\'au moins 1.', $n);
+                        $problems[] = sprintf('Item %d: quantity must be an integer of at least 1.', $n);
                     }
                     if (!is_numeric($item['unit_value'] ?? null) || (float) $item['unit_value'] < 0) {
-                        $problems[] = sprintf('Article %d : la valeur unitaire est obligatoire.', $n);
+                        $problems[] = sprintf('Item %d: unit value is required.', $n);
                     }
                     if ($international && trim((string) ($item['hs_code'] ?? '')) === '') {
-                        $problems[] = sprintf('Article %d : le code SH est obligatoire pour un envoi international.', $n);
+                        $problems[] = sprintf('Item %d: HS code is required for an international shipment.', $n);
                     }
                 }
             }

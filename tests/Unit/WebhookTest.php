@@ -39,7 +39,7 @@ final class WebhookTest extends TestCase
         $sig = strtoupper(Webhook::sign(self::PAYLOAD, self::NOW, self::SECRET));
 
         Webhook::verify(self::PAYLOAD, 't=' . self::NOW . ', v1=' . $sig, self::SECRET, now: self::NOW);
-        $this->addToAssertionCount(1); // pas d'exception = succès
+        $this->addToAssertionCount(1); // no exception = success
     }
 
     public function testWrongSecret(): void
@@ -47,12 +47,12 @@ final class WebhookTest extends TestCase
         $header = Webhook::signatureHeader(self::PAYLOAD, self::NOW, self::SECRET);
 
         $this->expectException(SignatureVerificationException::class);
-        Webhook::verify(self::PAYLOAD, $header, 'whsec_autre', now: self::NOW);
+        Webhook::verify(self::PAYLOAD, $header, 'whsec_other', now: self::NOW);
     }
 
     public function testReencodedBodyFails(): void
     {
-        // L'erreur classique : décoder puis ré-encoder le JSON avant de vérifier.
+        // The classic mistake: decoding then re-encoding the JSON before verifying.
         $header = Webhook::signatureHeader(self::PAYLOAD, self::NOW, self::SECRET);
         $reencoded = (string) json_encode(json_decode(self::PAYLOAD, true), JSON_PRETTY_PRINT);
 
@@ -81,9 +81,9 @@ final class WebhookTest extends TestCase
     {
         yield 'absent' => [null];
         yield 'vide' => [''];
-        yield 'sans v1' => ['t=1762871525'];
-        yield 'sans t' => ['v1=abc'];
-        yield 't non numérique' => ['t=abc,v1=abc'];
+        yield 'no v1' => ['t=1762871525'];
+        yield 'no t' => ['v1=abc'];
+        yield 'non-numeric t' => ['t=abc,v1=abc'];
     }
 
     #[DataProvider('malformedHeaders')]

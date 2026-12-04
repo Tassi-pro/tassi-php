@@ -17,25 +17,25 @@ final class Rates extends AbstractService
     {
         $problems = [];
         if (!isset($params['pickup_point_id'])) {
-            $problems[] = 'Le point de collecte est obligatoire.';
+            $problems[] = 'The pickup point is required.';
         }
         if (empty($params['destination']['country_code'])) {
-            $problems[] = 'Le pays de destination est obligatoire.';
+            $problems[] = 'The destination country is required.';
         }
         $weight = $params['package']['weight'] ?? null;
         if (!is_numeric($weight) || (float) $weight <= 0) {
-            $problems[] = 'Le poids du colis doit être supérieur à 0 kg.';
+            $problems[] = 'The package weight must be greater than 0 kg.';
         }
         if ($problems !== []) {
             throw new InvalidParametersException($problems);
         }
 
-        // Ne crée rien : on peut réessayer sans clé.
+        // Creates nothing: safe to retry without a key.
         return $this->transport->request('POST', '/rates', body: $params, retryable: true);
     }
 
     /**
-     * Retrouve l'option express, economy ou standard dans une réponse de get().
+     * Finds the express, economy or standard option in a get() response.
      *
      * @param array<mixed> $ratesResponse
      *
@@ -53,9 +53,9 @@ final class Rates extends AbstractService
     }
 
     /**
-     * Clé de cache : même point, même destination, poids arrondi à 0,1 kg.
+     * Cache key: same point, same destination, weight rounded to 0.1 kg.
      *
-     * @param array<mixed> $params Les mêmes paramètres que get()
+     * @param array<mixed> $params The same parameters as get()
      */
     public static function cacheKey(array $params): string
     {

@@ -47,8 +47,8 @@ class ApiException extends TassiException
         }
 
         $message = $messages !== []
-            ? implode(' ; ', $messages)
-            : sprintf('Erreur HTTP %d renvoyée par l\'API Tassi', $statusCode);
+            ? implode('; ', $messages)
+            : sprintf('HTTP error %d returned by the Tassi API', $statusCode);
 
         $class = match (true) {
             $statusCode === 400 => InvalidRequestException::class,

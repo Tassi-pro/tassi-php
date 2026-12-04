@@ -52,8 +52,8 @@ final class ShipmentsTest extends TestCase
 
     public function testSameKeyOnEveryRetry(): void
     {
-        // Le test promis à l'étape 6 : sans clé fournie, la clé tirée au hasard
-        // doit être la même à chaque essai, sinon Tassi créerait un doublon.
+        // Without a supplied key, the randomly generated key must be the same
+        // on every retry, otherwise Tassi would create a duplicate.
         $this->http->failNetwork()->respond(503)->respond(201, ['shipment' => ['id' => 1]]);
 
         $this->client()->shipments->create(self::shipment());
@@ -61,7 +61,7 @@ final class ShipmentsTest extends TestCase
         $keys = array_map(fn ($r) => $r->getHeaderLine('Idempotency-Key'), $this->http->requests);
         self::assertCount(3, $keys);
         self::assertNotSame('', $keys[0]);
-        self::assertCount(1, array_unique($keys), 'Les 3 essais doivent porter la même clé');
+        self::assertCount(1, array_unique($keys), 'All 3 attempts must carry the same key');
     }
 
     public function testRequiresAtLeastOneItem(): void
@@ -71,8 +71,8 @@ final class ShipmentsTest extends TestCase
 
         $problems = $this->problems(fn () => $this->client()->shipments->create($params));
 
-        self::assertContains('Le colis doit contenir au moins un article.', $problems);
-        self::assertCount(0, $this->http->requests, 'Aucun appel réseau si la validation échoue');
+        self::assertContains('The package must contain at least one item.', $problems);
+        self::assertCount(0, $this->http->requests, 'No network call if validation fails');
     }
 
     public function testRequiresAddressEvenWithCoordinates(): void
@@ -84,17 +84,17 @@ final class ShipmentsTest extends TestCase
 
         $problems = $this->problems(fn () => $this->client()->shipments->create($params));
 
-        self::assertContains('Destinataire : l\'adresse est obligatoire, même avec des coordonnées GPS.', $problems);
+        self::assertContains('Customer: address is required, even with GPS coordinates.', $problems);
     }
 
     public function testInternationalRequiresHsCode(): void
     {
         $params = self::shipment();
-        $params['package']['items'][] = ['description' => 'Café', 'quantity' => 1, 'unit_value' => 8, 'hs_code' => '090111'];
+        $params['package']['items'][] = ['description' => 'Coffee', 'quantity' => 1, 'unit_value' => 8, 'hs_code' => '090111'];
 
         $problems = $this->problems(fn () => $this->client()->shipments->create($params, international: true));
 
-        self::assertSame(['Article 1 : le code SH est obligatoire pour un envoi international.'], $problems);
+        self::assertSame(['Item 1: HS code is required for an international shipment.'], $problems);
     }
 
     public function testRejectsOtherCurrencies(): void
@@ -104,7 +104,7 @@ final class ShipmentsTest extends TestCase
 
         $problems = $this->problems(fn () => $this->client()->shipments->create($params));
 
-        self::assertSame(['Seul l\'euro (EUR) est accepté.'], $problems);
+        self::assertSame(['Only the euro (EUR) is accepted.'], $problems);
     }
 
     public function testReportsAllProblemsAtOnce(): void
@@ -150,7 +150,7 @@ final class ShipmentsTest extends TestCase
 
     public function testPriceToShowIsTotalPriceNotCost(): void
     {
-        // Les vraies valeurs de nos tests sur la sandbox.
+        // Real values from our sandbox tests.
         $rates = ['rates' => [['option_type' => 'economy', 'total_price' => '11.35', 'carrier_cost' => '11.13']]];
         $created = ['delivery_options' => [['option_type' => 'economy', 'cost' => '11.13', 'route' => ['id' => 611]]]];
 
@@ -167,16 +167,16 @@ final class ShipmentsTest extends TestCase
 
         $problems = $this->problems(fn () => $this->client()->rates->get($params));
 
-        self::assertSame(['Le pays de destination est obligatoire.', 'Le poids du colis doit être supérieur à 0 kg.'], $problems);
+        self::assertSame(['The destination country is required.', 'The package weight must be greater than 0 kg.'], $problems);
     }
 
     public function testRatesCacheKeyRoundsWeight(): void
     {
         $a = self::rates();
         $b = $a;
-        $b['package']['weight'] = 1.24; // arrondi à 1,2 → même clé
+        $b['package']['weight'] = 1.24; // rounded to 1.2 → same key
         $c = $a;
-        $c['package']['weight'] = 1.26; // arrondi à 1,3 → autre clé
+        $c['package']['weight'] = 1.26; // rounded to 1.3 → different key
 
         self::assertSame(Rates::cacheKey($a), Rates::cacheKey($b));
         self::assertNotSame(Rates::cacheKey($a), Rates::cacheKey($c));
@@ -210,6 +210,6 @@ final class ShipmentsTest extends TestCase
         } catch (InvalidParametersException $e) {
             return $e->getProblems();
         }
-        self::fail('InvalidParametersException attendue');
+        self::fail('InvalidParametersException expected');
     }
 }

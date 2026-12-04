@@ -13,7 +13,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
 
     protected MockHttpClient $http;
 
-    /** @var list<float> Durées d'attente demandées, au lieu d'attendre vraiment. */
+    /** @var list<float> Requested wait durations, recorded instead of actually sleeping. */
     protected array $sleeps = [];
 
     protected function setUp(): void

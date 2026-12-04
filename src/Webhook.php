@@ -13,8 +13,8 @@ final class Webhook
 
     /**
      *
-     * @param string|list<string> $secrets Un secret, ou deux pendant une rotation.
-     * @param int|null $now Heure actuelle (pour les tests).
+     * @param string|list<string> $secrets One secret, or two during a rotation.
+     * @param int|null $now Current time (for tests).
      *
      * @return array<mixed> {id, type, created_at, data: {object: {...}}}
      */
@@ -30,10 +30,10 @@ final class Webhook
         try {
             $event = json_decode($payload, true, 512, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
         } catch (\JsonException $e) {
-            throw new SignatureVerificationException('Corps du webhook illisible : ' . $e->getMessage(), 0, $e);
+            throw new SignatureVerificationException('Unreadable webhook body: ' . $e->getMessage(), 0, $e);
         }
         if (!is_array($event) || !isset($event['id'], $event['type'])) {
-            throw new SignatureVerificationException('Le corps du webhook n\'est pas un événement Tassi.');
+            throw new SignatureVerificationException('The webhook body is not a Tassi event.');
         }
 
         return $event;
@@ -49,14 +49,14 @@ final class Webhook
     ): void {
         $secrets = array_values(array_filter((array) $secrets, static fn ($s) => is_string($s) && $s !== ''));
         if ($secrets === []) {
-            throw new \InvalidArgumentException('Aucun secret de webhook fourni.');
+            throw new \InvalidArgumentException('No webhook secret provided.');
         }
 
         [$timestamp, $signatures] = self::parseHeader($signatureHeader ?? '');
 
         if (abs(($now ?? time()) - $timestamp) > $tolerance) {
             throw new SignatureVerificationException(
-                'Horodatage hors tolérance : webhook trop ancien, rejoué, ou horloge du serveur décalée.'
+                'Timestamp outside tolerance: webhook too old, replayed, or server clock out of sync.'
             );
         }
 
@@ -64,23 +64,23 @@ final class Webhook
             $expected = self::sign($payload, $timestamp, $secret);
             foreach ($signatures as $signature) {
                 if (hash_equals($expected, $signature)) {
-                    return; // signature valide
+                    return; // valid signature
                 }
             }
         }
 
         throw new SignatureVerificationException(
-            'Signature invalide : mauvais secret, ou corps modifié avant la vérification (il faut le corps brut).'
+            'Invalid signature: wrong secret, or body modified before verification (the raw body is required).'
         );
     }
 
-    /** Calcule la signature attendue. Utile aussi pour écrire des tests. */
+    /** Computes the expected signature. Also useful for writing tests. */
     public static function sign(string $payload, int $timestamp, string $secret): string
     {
         return hash_hmac('sha256', $timestamp . '.' . $payload, $secret);
     }
 
-    /** Construit un en-tête complet. Pour les tests. */
+    /** Builds a complete header. For tests. */
     public static function signatureHeader(string $payload, int $timestamp, string $secret): string
     {
         return sprintf('t=%d,v1=%s', $timestamp, self::sign($payload, $timestamp, $secret));
@@ -106,7 +106,7 @@ final class Webhook
         }
 
         if ($timestamp === null || $signatures === []) {
-            throw new SignatureVerificationException('En-tête Tassi-Signature absent ou mal formé.');
+            throw new SignatureVerificationException('Tassi-Signature header missing or malformed.');
         }
 
         return [$timestamp, $signatures];

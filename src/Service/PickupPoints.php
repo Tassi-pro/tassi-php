@@ -21,7 +21,7 @@ final class PickupPoints extends AbstractService
     }
 
     /**
-     * @param array<string, mixed> $pickupPoint name, address, city, country_id obligatoires.
+     * @param array<string, mixed> $pickupPoint name, address, city and country_id are required.
      *
      * @return array<mixed> {pickup_point: {...}}
      */
@@ -46,7 +46,7 @@ final class PickupPoints extends AbstractService
             'PUT',
             '/marketplace_module/pickup_points/' . self::id($id),
             body: ['pickup_point' => $pickupPoint],
-            retryable: true, // un PUT remet la même valeur : le rejouer est sans risque
+            retryable: true, // a PUT sets the same value again: replaying it is safe
         );
     }
 

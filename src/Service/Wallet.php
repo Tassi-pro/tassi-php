@@ -11,7 +11,7 @@ final class Wallet extends AbstractService
     private const AMOUNT_FIELDS = ['balance', 'held_amount', 'available_balance'];
 
     /**
-     * L'API renvoie ces montants en nombres JSON : on les convertit en chaînes ("988.65").
+     * The API returns these amounts as JSON numbers: we convert them to strings ("988.65").
      *
      * @return array<mixed> {wallet: {balance, held_amount, available_balance, currency, last_move_date}}
      */
@@ -38,7 +38,7 @@ final class Wallet extends AbstractService
     public function history(?string $type = null, ?int $page = null, ?int $perPage = null): array
     {
         if ($type !== null && !in_array($type, ['credit', 'debit'], true)) {
-            throw new \InvalidArgumentException('type doit valoir "credit" ou "debit".');
+            throw new \InvalidArgumentException('type must be "credit" or "debit".');
         }
 
         return $this->transport->request('GET', '/marketplace_module/wallet/history', [

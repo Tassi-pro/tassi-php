@@ -16,7 +16,7 @@ use Tassi\Exception\NetworkException;
 use Tassi\Exception\TassiException;
 
 /**
- * Envoie les requêtes à l'API Tassi.
+ * Sends requests to the Tassi API.
  *
  * @internal
  */
@@ -45,8 +45,8 @@ final class HttpTransport
     /**
      * @param array<string, scalar|null> $query
      * @param array<mixed>|null          $body
-     * @param bool|null $retryable Vrai si l'appel peut être rejoué sans risque.
-     *                             Par défaut : GET, ou écriture avec Idempotency-Key.
+     * @param bool|null $retryable True if the call can be safely replayed.
+     *                             Default: GET, or a write with an Idempotency-Key.
      *
      * @return array<mixed>
      */
@@ -75,10 +75,10 @@ final class HttpTransport
                     $this->wait($attempt, null);
                     continue;
                 }
-                throw new NetworkException('Impossible de joindre l\'API Tassi : ' . $e->getMessage(), 0, $e);
+                throw new NetworkException('Could not reach the Tassi API: ' . $e->getMessage(), 0, $e);
             } catch (ClientExceptionInterface $e) {
                 // Malformed request, too many redirects…: sending it again would fail the same way.
-                throw new TassiException('Requête refusée par le client HTTP : ' . $e->getMessage(), 0, $e);
+                throw new TassiException('Request rejected by the HTTP client: ' . $e->getMessage(), 0, $e);
             }
 
             $status = $response->getStatusCode();
@@ -140,7 +140,7 @@ final class HttpTransport
                     JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION,
                 );
             } catch (\JsonException $e) {
-                throw new TassiException('Corps de requête impossible à encoder en JSON : ' . $e->getMessage(), 0, $e);
+                throw new TassiException('Request body could not be encoded as JSON: ' . $e->getMessage(), 0, $e);
             }
             $request = $request
                 ->withHeader('Content-Type', 'application/json')
@@ -161,7 +161,7 @@ final class HttpTransport
         try {
             $data = json_decode($raw, true, 512, JSON_THROW_ON_ERROR | JSON_BIGINT_AS_STRING);
         } catch (\JsonException $e) {
-            throw new TassiException('Réponse de l\'API illisible (JSON invalide) : ' . $e->getMessage(), 0, $e);
+            throw new TassiException('Unreadable API response (invalid JSON): ' . $e->getMessage(), 0, $e);
         }
 
         return is_array($data) ? $data : ['value' => $data];

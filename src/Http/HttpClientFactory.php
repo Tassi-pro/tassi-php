@@ -11,9 +11,9 @@ use Psr\Http\Message\RequestFactoryInterface;
 use Psr\Http\Message\StreamFactoryInterface;
 
 /**
- * Trouve un client PSR-18 installé et lui applique le délai d'attente.
- * PSR-18 ne prévoit aucun réglage de délai : on le règle nous-mêmes pour les
- * clients connus. Pour un client fourni par l'appelant, c'est à lui de le faire.
+ * Finds an installed PSR-18 client and applies the timeout to it.
+ * PSR-18 has no timeout setting, so we configure it ourselves for the
+ * known clients. For a caller-supplied client, the caller must do it.
  *
  * @internal
  */
@@ -32,7 +32,7 @@ final class HttpClientFactory
 
         $guzzle = 'GuzzleHttp\\Client';
         if (class_exists($guzzle)) {
-            /** @var ClientInterface $client Guzzle 7 implémente PSR-18. */
+            /** @var ClientInterface $client Guzzle 7 implements PSR-18. */
             $client = new $guzzle([
                 'timeout' => $timeout,
                 'connect_timeout' => min($timeout, 5.0),

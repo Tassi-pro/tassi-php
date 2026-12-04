@@ -28,19 +28,19 @@ final class ApiExceptionTest extends TestCase
 
     public function testListMessage(): void
     {
-        $e = ApiException::fromResponse(422, '{"message":["Name doit être rempli(e)","City doit être rempli(e)"],"errors":{},"model":null}');
+        $e = ApiException::fromResponse(422, '{"message":["Name must not be blank","City must not be blank"],"errors":{},"model":null}');
 
         self::assertInstanceOf(UnprocessableEntityException::class, $e);
-        self::assertSame(['Name doit être rempli(e)', 'City doit être rempli(e)'], $e->getMessages());
-        self::assertSame('Name doit être rempli(e) ; City doit être rempli(e)', $e->getMessage());
+        self::assertSame(['Name must not be blank', 'City must not be blank'], $e->getMessages());
+        self::assertSame('Name must not be blank; City must not be blank', $e->getMessage());
     }
 
     public function testFieldErrorsAndModel(): void
     {
-        $e = ApiException::fromResponse(400, '{"message":"Package invalid","errors":{"base":["Un colis doit contenir au moins un article."]},"model":"Package"}');
+        $e = ApiException::fromResponse(400, '{"message":"Package invalid","errors":{"base":["A package must contain at least one item."]},"model":"Package"}');
 
         self::assertInstanceOf(InvalidRequestException::class, $e);
-        self::assertSame(['base' => ['Un colis doit contenir au moins un article.']], $e->getErrors());
+        self::assertSame(['base' => ['A package must contain at least one item.']], $e->getErrors());
         self::assertSame('Package', $e->getModel());
     }
 
@@ -49,7 +49,7 @@ final class ApiExceptionTest extends TestCase
         $e = ApiException::fromResponse(502, '<html>Bad gateway</html>');
 
         self::assertInstanceOf(ServerException::class, $e);
-        self::assertSame('Erreur HTTP 502 renvoyée par l\'API Tassi', $e->getMessage());
+        self::assertSame('HTTP error 502 returned by the Tassi API', $e->getMessage());
         self::assertSame([], $e->getMessages());
         self::assertSame('<html>Bad gateway</html>', $e->getResponseBody());
     }

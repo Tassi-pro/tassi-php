@@ -23,7 +23,7 @@ final class ClientTest extends TestCase
     public function testRejectsUnknownOption(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->client(['timout' => 5]); // faute de frappe volontaire
+        $this->client(['timout' => 5]); // deliberate typo
     }
 
     public function testUserAgent(): void

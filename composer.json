@@ -1,6 +1,6 @@
 {
     "name": "tassi/tassi-php",
-    "description": "Bibliothèque PHP officielle de l'API logistique Tassi",
+    "description": "Official PHP library for the Tassi logistics API",
     "type": "library",
     "license": "MIT",
     "autoload": {

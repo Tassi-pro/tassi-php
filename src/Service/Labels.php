@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tassi\Service;
 
 /**
- * Étiquettes. Le download_url n'exige pas de clé et expire au bout de 2 heures :
- * le relire au moment de l'afficher, ne pas le stocker.
+ * Labels. The download_url requires no key and expires after 2 hours:
+ * re-fetch it when you need to display it, do not store it.
  */
 final class Labels extends AbstractService
 {
-    /** @return array<mixed> {shipping_labels: [...]}, la plus récente en premier */
+    /** @return array<mixed> {shipping_labels: [...]}, most recent first */
     public function list(int $packageId): array
     {
         return $this->transport->request('GET', '/packages/' . self::id($packageId) . '/shipping_labels');
@@ -26,7 +26,7 @@ final class Labels extends AbstractService
     }
 
     /**
-     * Étiquette la plus récente prête à imprimer, ou null.
+     * Most recent label ready to print, or null.
      *
      * @return array<string, mixed>|null
      */

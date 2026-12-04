@@ -20,7 +20,7 @@ final class RetryTest extends TestCase
 
         $this->client()->wallet->get();
 
-        self::assertCount(3, $this->http->requests, '2 échecs + 1 succès');
+        self::assertCount(3, $this->http->requests, '2 failures + 1 success');
         self::assertCount(2, $this->sleeps);
     }
 
@@ -30,7 +30,7 @@ final class RetryTest extends TestCase
 
         try {
             $this->client()->wallet->get();
-            self::fail('ServerException attendue');
+            self::fail('ServerException expected');
         } catch (ServerException) {
             self::assertCount(3, $this->http->requests, '1 envoi + 2 nouveaux essais');
         }
@@ -59,9 +59,9 @@ final class RetryTest extends TestCase
 
         try {
             $this->client()->request('GET', '/marketplace_module/wallet');
-            self::fail('UnprocessableEntityException attendue');
+            self::fail('UnprocessableEntityException expected');
         } catch (UnprocessableEntityException) {
-            self::assertCount(1, $this->http->requests, 'Une 4xx ne se réessaie pas');
+            self::assertCount(1, $this->http->requests, 'A 4xx is not retried');
         }
     }
 
@@ -71,9 +71,9 @@ final class RetryTest extends TestCase
 
         try {
             $this->client()->request('POST', '/webhook_endpoints/3/test');
-            self::fail('ServerException attendue');
+            self::fail('ServerException expected');
         } catch (ServerException) {
-            self::assertCount(1, $this->http->requests, 'Sans clé, un POST pourrait créer un doublon');
+            self::assertCount(1, $this->http->requests, 'Without a key, a POST could create a duplicate');
         }
     }
 
@@ -93,7 +93,7 @@ final class RetryTest extends TestCase
         $this->client()->wallet->get();
 
         [$first, $second] = $this->sleeps;
-        self::assertEqualsWithDelta(0.5, $first, 0.1);   // 0,5 s ± 20 %
+        self::assertEqualsWithDelta(0.5, $first, 0.1);   // 0.5 s ± 20 %
         self::assertEqualsWithDelta(1.0, $second, 0.2);  // 1 s ± 20 %
     }
 
@@ -128,7 +128,7 @@ final class RetryTest extends TestCase
 
         try {
             $this->client()->webhookEndpoints->test(3);
-            self::fail('ConflictException attendue');
+            self::fail('ConflictException expected');
         } catch (ConflictException $e) {
             self::assertNotInstanceOf(IdempotencyException::class, $e);
             self::assertSame('Endpoint disabled', $e->getMessage());
@@ -167,9 +167,9 @@ final class RetryTest extends TestCase
 
         try {
             $this->client()->wallet->get();
-            self::fail('TassiException attendue');
+            self::fail('TassiException expected');
         } catch (NetworkException) {
-            self::fail('Pas une erreur réseau');
+            self::fail('Not a network error');
         } catch (TassiException) {
             self::assertCount(1, $this->http->requests);
         }

@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Tassi;
 
 /**
- * Montants en chaînes décimales ("11.35"), jamais en float.
+ * Amounts as decimal strings ("11.35"), never as floats.
  *
- * L'API renvoie la plupart des montants en chaînes. Ceux qu'elle renvoie en nombres
- * (solde du portefeuille) sont convertis par la bibliothèque avec normalize().
+ * The API returns most amounts as strings. The ones it returns as numbers
+ * (wallet balance) are converted by the library with normalize().
  */
 final class Amount
 {
-    /** Convertit un montant reçu de l'API en chaîne. Les nombres sont arrondis au centime. */
+    /** Converts an amount received from the API to a string. Numbers are rounded to the cent. */
     public static function normalize(mixed $value): ?string
     {
         return match (true) {
@@ -20,19 +20,19 @@ final class Amount
             is_string($value) => $value,
             is_int($value) => number_format($value, 2, '.', ''),
             is_float($value) => number_format(round($value, 2), 2, '.', ''),
-            default => throw new \InvalidArgumentException('Montant inattendu : ' . get_debug_type($value)),
+            default => throw new \InvalidArgumentException('Unexpected amount: ' . get_debug_type($value)),
         };
     }
 
-    /** "11.35" → 1135. Permet de comparer ou d'additionner sans float. */
+    /** "11.35" → 1135. Allows comparing or adding without floats. */
     public static function toCents(string $amount): int
     {
         if (!preg_match('/^(-?)(\d+)(?:\.(\d+))?$/', trim($amount), $m)) {
-            throw new \InvalidArgumentException(sprintf('Montant invalide : "%s"', $amount));
+            throw new \InvalidArgumentException(sprintf('Invalid amount: "%s"', $amount));
         }
         $decimals = rtrim($m[3] ?? '', '0');
         if (strlen($decimals) > 2) {
-            throw new \InvalidArgumentException(sprintf('Montant avec plus de 2 décimales : "%s"', $amount));
+            throw new \InvalidArgumentException(sprintf('Amount with more than 2 decimals: "%s"', $amount));
         }
         $cents = (int) $m[2] * 100 + (int) str_pad($decimals, 2, '0');
 
