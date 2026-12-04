@@ -19,7 +19,9 @@ use Tassi\Service\WebhookEndpoints;
  */
 final class TassiClient
 {
-    public const VERSION = '0.1.0';
+    // Sent in the User-Agent. Bump it in the release PR, before tagging.
+    public const VERSION = '0.1.3';
+
     /** Only secret keys can call the API. */
     public const SECRET_KEY_PREFIX = 'tassi_sec_';
 
