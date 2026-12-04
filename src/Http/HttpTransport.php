@@ -22,6 +22,13 @@ use Tassi\Exception\TassiException;
  */
 final class HttpTransport
 {
+    /** Backoff between retries: 0.5 s, 1 s, 2 s… capped at 8 s, ±20 % jitter. */
+    private const BACKOFF_BASE_SECONDS = 0.5;
+    private const BACKOFF_MAX_SECONDS = 8.0;
+    private const BACKOFF_JITTER = 0.2;
+    /** Upper bound for any wait, including a server-sent Retry-After. */
+    private const MAX_WAIT_SECONDS = 30.0;
+
     private const RETRYABLE_STATUSES = [429, 500, 502, 503, 504];
 
     /** @var callable(float): void */
@@ -173,8 +180,9 @@ final class HttpTransport
         if ($response !== null && ctype_digit($response->getHeaderLine('Retry-After'))) {
             $delay = (float) $response->getHeaderLine('Retry-After');
         }
-        $delay ??= min(8.0, 0.5 * 2 ** ($attempt - 1)) * (0.8 + mt_rand() / mt_getrandmax() * 0.4);
+        $jitter = 1 - self::BACKOFF_JITTER + mt_rand() / mt_getrandmax() * 2 * self::BACKOFF_JITTER;
+        $delay ??= min(self::BACKOFF_MAX_SECONDS, self::BACKOFF_BASE_SECONDS * 2 ** ($attempt - 1)) * $jitter;
 
-        ($this->sleeper)(min($delay, 30.0));
+        ($this->sleeper)(min($delay, self::MAX_WAIT_SECONDS));
     }
 }

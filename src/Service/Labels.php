@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tassi\Service;
 
+use Tassi\LabelStatus;
+
 /**
  * Labels. The download_url requires no key and expires after 2 hours:
  * re-fetch it when you need to display it, do not store it.
@@ -33,7 +35,7 @@ final class Labels extends AbstractService
     public function latest(int $packageId): ?array
     {
         foreach ($this->list($packageId)['shipping_labels'] ?? [] as $label) {
-            if (is_array($label) && in_array($label['status'] ?? null, ['generated', 'printed'], true)) {
+            if (is_array($label) && in_array($label['status'] ?? null, LabelStatus::PRINTABLE, true)) {
                 return $label;
             }
         }

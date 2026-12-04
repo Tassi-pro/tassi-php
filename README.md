@@ -15,7 +15,7 @@ Any PSR-18 HTTP client and PSR-7/PSR-17 implementation works. If your project al
 ```php
 use Tassi\TassiClient;
 
-$tassi = new TassiClient(getenv('TASSI_API_KEY'), ['environment' => 'sandbox']); // or 'production'
+$tassi = new TassiClient(getenv('TASSI_API_KEY'), ['environment' => TassiClient::ENV_SANDBOX]); // or ENV_PRODUCTION
 ```
 
 Use your secret key (`tassi_sec_…`), read it from the environment, and call the API from your server only.
@@ -23,7 +23,9 @@ Use your secret key (`tassi_sec_…`), read it from the environment, and call th
 ## Order flow
 
 ```php
+use Tassi\Currency;
 use Tassi\IdempotencyKey;
+use Tassi\OptionType;
 use Tassi\Service\Shipments;
 
 $order = '1042';
@@ -45,14 +47,14 @@ $created = $tassi->shipments->create([
     ],
     'package' => [
         'weight' => 1.2,
-        'currency' => 'EUR',
+        'currency' => Currency::EUR,
         'order_reference' => $order,
         'items' => [['description' => 'Cloth', 'quantity' => 2, 'unit_value' => 15]],
     ],
 ], IdempotencyKey::forOrder($order, 'create'), international: $rates['international']);
 
 // 3. Confirm the chosen option: the funds are held on your wallet
-$option = Shipments::findOption($created, 'economy');
+$option = Shipments::findOption($created, OptionType::ECONOMY);
 $tassi->shipments->confirm($option['route']['id'], IdempotencyKey::forOrder($order, 'confirm'));
 ```
 
@@ -76,6 +78,10 @@ try {
 ```
 
 During a secret rotation, pass both secrets as an array.
+
+## Constants
+
+API values are available as constants: `OptionType`, `PackageStatus`, `LabelStatus`, `WalletMovementType`, `WebhookEndpointStatus`, `Currency`.
 
 ## Errors
 

@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace Tassi\Service;
 
+use Tassi\WebhookEndpointStatus;
+
 final class WebhookEndpoints extends AbstractService
 {
+    /** Subscribes an endpoint to every event type. */
+    public const ALL_EVENTS = ['*'];
+
     /** @return array<mixed> {webhook_endpoints: [...]} */
     public function list(): array
     {
@@ -17,7 +22,7 @@ final class WebhookEndpoints extends AbstractService
      *
      * @return array<mixed> {webhook_endpoint: {..., secret}}
      */
-    public function create(string $url, array $enabledEvents = ['*'], ?string $description = null, ?string $idempotencyKey = null): array
+    public function create(string $url, array $enabledEvents = self::ALL_EVENTS, ?string $description = null, ?string $idempotencyKey = null): array
     {
         if (!str_starts_with($url, 'https://')) {
             throw new \InvalidArgumentException('A webhook URL must start with https://');
@@ -50,7 +55,7 @@ final class WebhookEndpoints extends AbstractService
     /** Re-enables an endpoint disabled after 3 days of failures. */
     public function enable(int $id): array
     {
-        return $this->update($id, ['status' => 'enabled']);
+        return $this->update($id, ['status' => WebhookEndpointStatus::ENABLED]);
     }
 
     public function delete(int $id): void
