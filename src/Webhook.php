@@ -9,6 +9,10 @@ use Tassi\Exception\SignatureVerificationException;
  
 final class Webhook
 {
+    private const ALGORITHM = 'sha256';
+    private const TIMESTAMP_KEY = 't';
+    private const SIGNATURE_KEY = 'v1';
+
     public const DEFAULT_TOLERANCE = 300; // in seconds, 5 minutes
 
     /**
@@ -77,13 +81,13 @@ final class Webhook
     /** Computes the expected signature. Also useful for writing tests. */
     public static function sign(string $payload, int $timestamp, string $secret): string
     {
-        return hash_hmac('sha256', $timestamp . '.' . $payload, $secret);
+        return hash_hmac(self::ALGORITHM, $timestamp . '.' . $payload, $secret);
     }
 
     /** Builds a complete header. For tests. */
     public static function signatureHeader(string $payload, int $timestamp, string $secret): string
     {
-        return sprintf('t=%d,v1=%s', $timestamp, self::sign($payload, $timestamp, $secret));
+        return sprintf('%s=%d,%s=%s', self::TIMESTAMP_KEY, $timestamp, self::SIGNATURE_KEY, self::sign($payload, $timestamp, $secret));
     }
 
     /** @return array{0: int, 1: list<string>} */
@@ -98,9 +102,9 @@ final class Webhook
                 continue;
             }
             [$key, $value] = [trim($pair[0]), trim($pair[1])];
-            if ($key === 't' && ctype_digit($value)) {
+            if ($key === self::TIMESTAMP_KEY && ctype_digit($value)) {
                 $timestamp = (int) $value;
-            } elseif ($key === 'v1' && $value !== '') {
+            } elseif ($key === self::SIGNATURE_KEY && $value !== '') {
                 $signatures[] = strtolower($value);
             }
         }
