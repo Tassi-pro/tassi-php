@@ -148,7 +148,7 @@ final class Shipments extends AbstractService
                 $problems[] = 'The package must contain at least one item.';
             } else {
                 foreach (array_values($items) as $i => $item) {
-                    $n = $i + 1; // "Item 1", more natural than "Item 0"
+                    $n = $i + 1;
                     if (!is_array($item)) {
                         $problems[] = sprintf('Item %d: invalid format.', $n);
                         continue;

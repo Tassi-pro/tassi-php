@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tassi;
 
+use Http\Discovery\Psr17FactoryDiscovery;
 use Tassi\Http\HttpClientFactory;
 use Tassi\Http\HttpTransport;
 use Tassi\Service\Wallet;
@@ -128,8 +129,8 @@ final class TassiClient
             apiKey: $apiKey,
             baseUrl: $baseUrl,
             httpClient: $options['http_client'] ?? HttpClientFactory::createClient($timeout),
-            requestFactory: $options['request_factory'] ?? HttpClientFactory::createRequestFactory(),
-            streamFactory: $options['stream_factory'] ?? HttpClientFactory::createStreamFactory(),
+            requestFactory: $options['request_factory'] ?? Psr17FactoryDiscovery::findRequestFactory(),
+            streamFactory: $options['stream_factory'] ?? Psr17FactoryDiscovery::findStreamFactory(),
             userAgent: $userAgent,
             maxRetries: $maxRetries,
             sleeper: $options['sleeper'],

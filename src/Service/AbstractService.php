@@ -14,7 +14,9 @@ use Tassi\Http\HttpTransport;
  */
 abstract class AbstractService
 {
-    public function __construct(protected readonly HttpTransport $transport) {}
+    public function __construct(protected readonly HttpTransport $transport)
+    {
+    }
 
     protected static function id(int $id): string
     {

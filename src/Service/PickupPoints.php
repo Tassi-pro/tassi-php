@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 namespace Tassi\Service;
+
 final class PickupPoints extends AbstractService
 {
     /** @return array<mixed> {pickup_points: [...], meta: {...}} */

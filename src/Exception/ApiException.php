@@ -6,9 +6,7 @@ namespace Tassi\Exception;
 
 class ApiException extends TassiException
 {
-
     public function __construct(
-
         string $message,
         private readonly int $statusCode,
         private readonly array $messages = [],

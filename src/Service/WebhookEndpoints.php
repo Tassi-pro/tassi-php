@@ -78,6 +78,6 @@ final class WebhookEndpoints extends AbstractService
     /** Sends a signed `ping` event right away, without retries. */
     public function test(int $id): array
     {
-        return $this->transport->request('POST', '/webhook_endpoints/' . self::id($id) . '/test', retryable: false);
+        return $this->transport->request('POST', '/webhook_endpoints/' . self::id($id) . '/test');
     }
 }

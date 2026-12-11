@@ -33,7 +33,7 @@ final class SandboxTest extends TestCase
         self::assertSame('EUR', $wallet['currency']);
     }
 
-        public function testOutOfCoverage(): void
+    public function testOutOfCoverage(): void
     {
         $this->expectException(UnprocessableEntityException::class);
         $this->tassi->rates->get([

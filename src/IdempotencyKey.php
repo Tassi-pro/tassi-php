@@ -13,11 +13,10 @@ use Tassi\Exception\InvalidParametersException;
 final class IdempotencyKey
 {
     public const MAX_LENGTH = 255;
-    private const RANDOM_BYTES = 16;
 
     public static function random(): string
     {
-        return bin2hex(random_bytes(self::RANDOM_BYTES));
+        return bin2hex(random_bytes(16));
     }
 
     /**
