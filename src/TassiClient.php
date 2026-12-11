@@ -69,7 +69,19 @@ final class TassiClient
 
     /**
      * @param string $apiKey Secret key tassi_sec_…, read it from the environment.
-     * @param array<string, mixed> $options See DEFAULT_OPTIONS.
+     * @param array{
+     *     environment?: 'sandbox'|'production',
+     *     timeout?: float,
+     *     max_retries?: int,
+     *     user_agent_suffix?: string|null,
+     *     http_client?: \Psr\Http\Client\ClientInterface|null,
+     *     request_factory?: \Psr\Http\Message\RequestFactoryInterface|null,
+     *     stream_factory?: \Psr\Http\Message\StreamFactoryInterface|null,
+     *     base_url?: string|null,
+     *     sleeper?: callable(float): void|null,
+     * } $options environment defaults to "sandbox", timeout to 10 seconds, max_retries to 2.
+     *           http_client is any PSR-18 client (found automatically if omitted); you set its timeout.
+     *           base_url and sleeper are internal (Tassi staging, tests).
      */
     public function __construct(string $apiKey, array $options = [])
     {
