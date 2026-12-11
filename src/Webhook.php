@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Tassi;
 
+use Tassi\Exception\InvalidParametersException;
 use Tassi\Exception\SignatureVerificationException;
 
- 
 final class Webhook
 {
-    private const ALGORITHM = 'sha256';
     private const TIMESTAMP_KEY = 't';
     private const SIGNATURE_KEY = 'v1';
 
@@ -53,7 +52,7 @@ final class Webhook
     ): void {
         $secrets = array_values(array_filter((array) $secrets, static fn ($s) => is_string($s) && $s !== ''));
         if ($secrets === []) {
-            throw new \InvalidArgumentException('No webhook secret provided.');
+            throw new InvalidParametersException(['No webhook secret provided.']);
         }
 
         [$timestamp, $signatures] = self::parseHeader($signatureHeader ?? '');
@@ -81,7 +80,7 @@ final class Webhook
     /** Computes the expected signature. Also useful for writing tests. */
     public static function sign(string $payload, int $timestamp, string $secret): string
     {
-        return hash_hmac(self::ALGORITHM, $timestamp . '.' . $payload, $secret);
+        return hash_hmac('sha256', $timestamp . '.' . $payload, $secret);
     }
 
     /** Builds a complete header. For tests. */

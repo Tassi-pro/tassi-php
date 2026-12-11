@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tassi\Service;
 
+use Tassi\Exception\InvalidParametersException;
 use Tassi\WebhookEndpointStatus;
 
 final class WebhookEndpoints extends AbstractService
@@ -25,7 +26,7 @@ final class WebhookEndpoints extends AbstractService
     public function create(string $url, array $enabledEvents = self::ALL_EVENTS, ?string $description = null, ?string $idempotencyKey = null): array
     {
         if (!str_starts_with($url, 'https://')) {
-            throw new \InvalidArgumentException('A webhook URL must start with https://');
+            throw new InvalidParametersException(['A webhook URL must start with https://']);
         }
 
         $body = ['url' => $url, 'enabled_events' => array_values($enabledEvents)];
@@ -77,6 +78,6 @@ final class WebhookEndpoints extends AbstractService
     /** Sends a signed `ping` event right away, without retries. */
     public function test(int $id): array
     {
-        return $this->transport->request('POST', '/webhook_endpoints/' . self::id($id) . '/test', retryable: false);
+        return $this->transport->request('POST', '/webhook_endpoints/' . self::id($id) . '/test');
     }
 }

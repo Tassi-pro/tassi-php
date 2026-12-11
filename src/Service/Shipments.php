@@ -41,6 +41,8 @@ final class Shipments extends AbstractService
      */
     public function confirm(int $routeId, ?string $idempotencyKey = null): array
     {
+        self::id($routeId);
+
         return $this->transport->request(
             'POST',
             '/shipments/confirm',
@@ -146,7 +148,7 @@ final class Shipments extends AbstractService
                 $problems[] = 'The package must contain at least one item.';
             } else {
                 foreach (array_values($items) as $i => $item) {
-                    $n = $i + 1; // "Item 1", more natural than "Item 0"
+                    $n = $i + 1;
                     if (!is_array($item)) {
                         $problems[] = sprintf('Item %d: invalid format.', $n);
                         continue;
@@ -157,8 +159,10 @@ final class Shipments extends AbstractService
                     if (!is_int($item['quantity'] ?? null) || $item['quantity'] < 1) {
                         $problems[] = sprintf('Item %d: quantity must be an integer of at least 1.', $n);
                     }
-                    if (!is_numeric($item['unit_value'] ?? null) || (float) $item['unit_value'] < 0) {
+                    if (!is_numeric($item['unit_value'] ?? null)) {
                         $problems[] = sprintf('Item %d: unit value is required.', $n);
+                    } elseif ((float) $item['unit_value'] < 0) {
+                        $problems[] = sprintf('Item %d: unit value must be 0 or more.', $n);
                     }
                     if ($international && trim((string) ($item['hs_code'] ?? '')) === '') {
                         $problems[] = sprintf('Item %d: HS code is required for an international shipment.', $n);

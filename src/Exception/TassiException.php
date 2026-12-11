@@ -6,5 +6,4 @@ namespace Tassi\Exception;
 
 class TassiException extends \RuntimeException
 {
-
 }

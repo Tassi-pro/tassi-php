@@ -39,6 +39,14 @@ final class Amount
         return $m[1] === '-' ? -$cents : $cents;
     }
 
+    /** 1135 → "11.35" */
+    public static function fromCents(int $cents): string
+    {
+        $absolute = abs($cents);
+
+        return sprintf('%s%d.%02d', $cents < 0 ? '-' : '', intdiv($absolute, 100), $absolute % 100);
+    }
+
     public static function equals(string $a, string $b): bool
     {
         return self::toCents($a) === self::toCents($b);

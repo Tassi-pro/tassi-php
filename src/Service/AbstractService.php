@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tassi\Service;
 
+use Tassi\Exception\InvalidParametersException;
 use Tassi\Http\HttpTransport;
 
 /**
@@ -13,12 +14,14 @@ use Tassi\Http\HttpTransport;
  */
 abstract class AbstractService
 {
-    public function __construct(protected readonly HttpTransport $transport) {}
+    public function __construct(protected readonly HttpTransport $transport)
+    {
+    }
 
     protected static function id(int $id): string
     {
         if ($id <= 0) {
-            throw new \InvalidArgumentException('An id must be a positive integer.');
+            throw new InvalidParametersException(['An id must be a positive integer.']);
         }
 
         return (string) $id;
