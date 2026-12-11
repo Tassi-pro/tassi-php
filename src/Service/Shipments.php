@@ -41,6 +41,8 @@ final class Shipments extends AbstractService
      */
     public function confirm(int $routeId, ?string $idempotencyKey = null): array
     {
+        self::id($routeId);
+
         return $this->transport->request(
             'POST',
             '/shipments/confirm',
@@ -157,8 +159,10 @@ final class Shipments extends AbstractService
                     if (!is_int($item['quantity'] ?? null) || $item['quantity'] < 1) {
                         $problems[] = sprintf('Item %d: quantity must be an integer of at least 1.', $n);
                     }
-                    if (!is_numeric($item['unit_value'] ?? null) || (float) $item['unit_value'] < 0) {
+                    if (!is_numeric($item['unit_value'] ?? null)) {
                         $problems[] = sprintf('Item %d: unit value is required.', $n);
+                    } elseif ((float) $item['unit_value'] < 0) {
+                        $problems[] = sprintf('Item %d: unit value must be 0 or more.', $n);
                     }
                     if ($international && trim((string) ($item['hs_code'] ?? '')) === '') {
                         $problems[] = sprintf('Item %d: HS code is required for an international shipment.', $n);

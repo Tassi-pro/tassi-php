@@ -118,6 +118,55 @@ final class ShipmentsTest extends TestCase
         self::assertCount(3, $problems);
     }
 
+    public function testAcceptsNumericStringsForWeightAndUnitValue(): void
+    {
+        $this->http->respond(201, ['shipment' => ['id' => 1], 'delivery_options' => []]);
+        $params = self::shipment();
+        $params['package']['weight'] = '1.2';
+        $params['package']['items'][0]['unit_value'] = '15.50';
+
+        $this->client()->shipments->create($params);
+
+        self::assertCount(1, $this->http->requests);
+    }
+
+    public function testNegativeUnitValueIsNotReportedAsMissing(): void
+    {
+        $params = self::shipment();
+        $params['package']['items'][0]['unit_value'] = -1;
+
+        $problems = $this->problems(fn () => $this->client()->shipments->create($params));
+
+        self::assertSame(['Item 1: unit value must be 0 or more.'], $problems);
+    }
+
+    public function testMissingUnitValueIsRequired(): void
+    {
+        $params = self::shipment();
+        unset($params['package']['items'][0]['unit_value']);
+
+        $problems = $this->problems(fn () => $this->client()->shipments->create($params));
+
+        self::assertSame(['Item 1: unit value is required.'], $problems);
+    }
+
+    public function testConfirmRejectsInvalidRouteId(): void
+    {
+        $this->problems(fn () => $this->client()->shipments->confirm(0));
+        self::assertCount(0, $this->http->requests);
+    }
+
+    public function testIdsAreValidatedAsInvalidParameters(): void
+    {
+        $client = $this->client();
+
+        $this->problems(fn () => $client->shipments->get(-1));
+        $this->problems(fn () => $client->webhookEndpoints->rollSecret(0));
+        $this->problems(fn () => $client->tracking->get('  '));
+        $this->problems(fn () => $client->shipments->cancel(1, null, ''));
+        self::assertCount(0, $this->http->requests);
+    }
+
     public function testConfirm(): void
     {
         $this->http->respond(200, ['message' => 'ok', 'data' => []]);

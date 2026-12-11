@@ -6,6 +6,7 @@ namespace Tassi\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Tassi\Exception\InvalidParametersException;
 use Tassi\Exception\SignatureVerificationException;
 use Tassi\Webhook;
 
@@ -93,9 +94,25 @@ final class WebhookTest extends TestCase
         Webhook::verify(self::PAYLOAD, $header, self::SECRET, now: self::NOW);
     }
 
+    public static function missingSecrets(): iterable
+    {
+        yield 'empty string' => [''];
+        yield 'empty list' => [[]];
+        yield 'only empty entries' => [['', '']];
+    }
+
+    #[DataProvider('missingSecrets')]
+    public function testMissingSecretIsAConfigurationError(string|array $secrets): void
+    {
+        $header = Webhook::signatureHeader(self::PAYLOAD, self::NOW, self::SECRET);
+
+        $this->expectException(InvalidParametersException::class);
+        Webhook::verify(self::PAYLOAD, $header, $secrets, now: self::NOW);
+    }
+
     public function testWebhookEndpointRequiresHttps(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidParametersException::class);
         $factory = new \Nyholm\Psr7\Factory\Psr17Factory();
         (new \Tassi\TassiClient('tassi_sec_x', [
             'http_client' => new MockHttpClient(),

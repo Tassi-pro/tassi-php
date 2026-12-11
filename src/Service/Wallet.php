@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tassi\Service;
 
 use Tassi\Amount;
+use Tassi\Exception\InvalidParametersException;
 use Tassi\WalletMovementType;
 
 final class Wallet extends AbstractService
@@ -39,7 +40,7 @@ final class Wallet extends AbstractService
     public function history(?string $type = null, ?int $page = null, ?int $perPage = null): array
     {
         if ($type !== null && !in_array($type, WalletMovementType::ALL, true)) {
-            throw new \InvalidArgumentException('type must be "credit" or "debit".');
+            throw new InvalidParametersException(['type must be "credit" or "debit".']);
         }
 
         return $this->transport->request('GET', '/marketplace_module/wallet/history', [

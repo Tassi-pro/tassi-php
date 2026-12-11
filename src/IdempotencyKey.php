@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tassi;
 
+use Tassi\Exception\InvalidParametersException;
+
 /**
  * Idempotency-Key for POST, PUT and PATCH requests.
  * The response is stored for 24 h, including a 4xx error. A 5xx is not stored.
@@ -33,7 +35,7 @@ final class IdempotencyKey
     public static function check(string $key): string
     {
         if ($key === '' || strlen($key) > self::MAX_LENGTH) {
-            throw new \InvalidArgumentException('An Idempotency-Key must be between 1 and 255 characters long.');
+            throw new InvalidParametersException(['An Idempotency-Key must be between 1 and 255 characters long.']);
         }
 
         return $key;

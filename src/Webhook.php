@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tassi;
 
+use Tassi\Exception\InvalidParametersException;
 use Tassi\Exception\SignatureVerificationException;
 
  
@@ -53,7 +54,7 @@ final class Webhook
     ): void {
         $secrets = array_values(array_filter((array) $secrets, static fn ($s) => is_string($s) && $s !== ''));
         if ($secrets === []) {
-            throw new \InvalidArgumentException('No webhook secret provided.');
+            throw new InvalidParametersException(['No webhook secret provided.']);
         }
 
         [$timestamp, $signatures] = self::parseHeader($signatureHeader ?? '');

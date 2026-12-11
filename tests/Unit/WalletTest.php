@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tassi\Tests\Unit;
 
 use Tassi\Amount;
+use Tassi\Exception\InvalidParametersException;
 
 final class WalletTest extends TestCase
 {
@@ -36,5 +37,21 @@ final class WalletTest extends TestCase
         self::assertSame(1135, Amount::toCents('11.35'));
         self::assertSame(7450, Amount::toCents('74.5'));
         self::assertTrue(Amount::equals('74.5', '74.50'));
+    }
+
+    public function testFromCents(): void
+    {
+        self::assertSame('11.35', Amount::fromCents(1135));
+        self::assertSame('0.05', Amount::fromCents(5));
+        self::assertSame('0.00', Amount::fromCents(0));
+        self::assertSame('-0.50', Amount::fromCents(-50));
+        self::assertSame('-12.07', Amount::fromCents(-1207));
+        self::assertSame(1135, Amount::toCents(Amount::fromCents(1135)));
+    }
+
+    public function testInvalidHistoryTypeIsRejected(): void
+    {
+        $this->expectException(InvalidParametersException::class);
+        $this->client()->wallet->history('refund');
     }
 }

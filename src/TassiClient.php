@@ -28,19 +28,24 @@ final class TassiClient
     public const DEFAULT_TIMEOUT = 10.0;
     public const DEFAULT_MAX_RETRIES = 2;
 
-    public const SANDBOX_URL = 'https://sandbox-api.tassi.pro';
-    public const PRODUCTION_URL = 'https://api.tassi.pro';
+    /** Aliases of Environment::SANDBOX and Environment::PRODUCTION. */
+    public const ENV_SANDBOX = Environment::SANDBOX;
+    public const ENV_PRODUCTION = Environment::PRODUCTION;
 
-    public const ENV_SANDBOX = 'sandbox';
-    public const ENV_PRODUCTION = 'production';
+    // The API URL is internal: integrators pick an environment.
+    private const SANDBOX_URL = 'https://sandbox-api.tassi.pro';
+    private const PRODUCTION_URL = 'https://api.tassi.pro';
 
-    public const ENVIRONMENTS = [
-        self::ENV_SANDBOX => self::SANDBOX_URL,
-        self::ENV_PRODUCTION => self::PRODUCTION_URL,
+    private const ENVIRONMENTS = [
+        Environment::SANDBOX => self::SANDBOX_URL,
+        Environment::PRODUCTION => self::PRODUCTION_URL,
     ];
 
+    /** Secret key format: prefix, then URL-safe characters. */
+    private const SECRET_KEY_PATTERN = '/^tassi_sec_[A-Za-z0-9_-]+$/';
+
     private const DEFAULT_OPTIONS = [
-        'environment' => self::ENV_SANDBOX,
+        'environment' => Environment::SANDBOX,
         // Internal override (Tassi staging, tests). Integrators pick `environment` instead.
         'base_url' => null,
         'timeout' => self::DEFAULT_TIMEOUT,
@@ -76,7 +81,7 @@ final class TassiClient
         $options += self::DEFAULT_OPTIONS;
 
         $apiKey = trim($apiKey);
-        if (!str_starts_with($apiKey, self::SECRET_KEY_PREFIX)) {
+        if (!preg_match(self::SECRET_KEY_PATTERN, $apiKey)) {
             throw new \InvalidArgumentException(
                 'Invalid API key: only a "tassi_sec_…" secret key is accepted.'
             );
@@ -132,11 +137,27 @@ final class TassiClient
      *
      * @param array<string, scalar|null> $query
      * @param array<mixed>|null          $body
+     * @param string|null $idempotencyKey Makes a write retryable. Not generated here: pass one for POST.
      *
      * @return array<mixed>
      */
-    public function request(string $method, string $path, array $query = [], ?array $body = null): array
-    {
-        return $this->transport->request(strtoupper($method), '/' . ltrim($path, '/'), $query, $body);
+    public function request(
+        string $method,
+        string $path,
+        array $query = [],
+        ?array $body = null,
+        ?string $idempotencyKey = null,
+    ): array {
+        if ($idempotencyKey !== null) {
+            IdempotencyKey::check($idempotencyKey);
+        }
+
+        return $this->transport->request(
+            strtoupper($method),
+            '/' . ltrim($path, '/'),
+            $query,
+            $body,
+            $idempotencyKey,
+        );
     }
 }

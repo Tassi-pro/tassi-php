@@ -46,9 +46,12 @@ class ApiException extends TassiException
             $model = is_string($data['model'] ?? null) ? $data['model'] : null;
         }
 
-        $message = $messages !== []
+        $summary = $messages !== []
             ? implode('; ', $messages)
             : sprintf('HTTP error %d returned by the Tassi API', $statusCode);
+        // The details carry the real reason: "Package invalid" alone says nothing.
+        $details = self::errorDetails($errors);
+        $message = $details !== [] ? $summary . ': ' . implode('; ', $details) : $summary;
 
         $class = match (true) {
             $statusCode === 400 => InvalidRequestException::class,
@@ -70,6 +73,34 @@ class ApiException extends TassiException
             model: $model,
             responseBody: $body,
         );
+    }
+
+    /** True when the same request may succeed later: rate limit, server error, idempotency key in progress. */
+    public function isTemporary(): bool
+    {
+        return $this->statusCode === 429
+            || $this->statusCode >= 500
+            || $this instanceof IdempotencyException;
+    }
+
+    /**
+     * {base: ["a"], weight: ["b"]} becomes ["a", "weight: b"].
+     *
+     * @param array<mixed> $errors
+     *
+     * @return list<string>
+     */
+    private static function errorDetails(array $errors): array
+    {
+        $details = [];
+        foreach ($errors as $field => $raw) {
+            $list = is_string($raw) ? [$raw] : (is_array($raw) ? array_filter($raw, 'is_scalar') : []);
+            foreach ($list as $detail) {
+                $details[] = $field === 'base' ? (string) $detail : $field . ': ' . $detail;
+            }
+        }
+
+        return $details;
     }
 
     public function getStatusCode(): int
