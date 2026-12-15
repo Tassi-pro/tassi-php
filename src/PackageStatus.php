@@ -16,6 +16,12 @@ final class PackageStatus
     public const IN_TRANSIT = 'in_transit';
     public const OUT_FOR_DELIVERY = 'out_for_delivery';
     public const DELIVERY_ATTEMPTED = 'delivery_attempted';
+    /** Kept after the last failed attempt, before going back to the sender. */
+    public const ON_HOLD = 'on_hold';
+    /** Stopped at customs, waiting for an action. */
+    public const CUSTOMS_HOLD = 'customs_hold';
+    /** On its way back to the sender. */
+    public const RETURNING = 'returning';
     public const DELIVERED = 'delivered';
     public const CONFIRM_DELIVERED = 'confirm_delivered';
     public const EXCEPTION = 'exception';
